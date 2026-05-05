@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useSearchParams, useRouter, usePathname } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -30,6 +30,30 @@ export default function CourseSearchPage() {
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(false)
   const [searched, setSearched] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // Track whether we mounted to skip initial URL sync
+  const didMount = useRef(false)
+
+  // Sync URL q param → state on external navigation (browser back/forward)
+  const urlQ = searchParams.get("q") || ""
+  const urlPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1)
+  useEffect(() => {
+    // Skip on mount — initialQuery already handles first render
+    if (!didMount.current) {
+      didMount.current = true
+      return
+    }
+    // When the URL q differs from the last submitted query, it's an external
+    // navigation (back/forward or manual URL edit). Sync state from URL.
+    if (urlQ !== submittedQuery) {
+      setQuery(urlQ)
+      if (urlQ.trim()) {
+        setSubmittedQuery(urlQ)
+        setCurrentPage(urlPage)
+      }
+    }
+  }, [urlQ, urlPage, submittedQuery])
 
   useEffect(() => {
     if (!submittedQuery.trim()) return
@@ -43,6 +67,7 @@ export default function CourseSearchPage() {
     let cancelled = false
     setLoading(true)
     setSearched(true)
+    setError(null)
 
     fetchCoursesPage({
       search: submittedQuery,
@@ -56,10 +81,21 @@ export default function CourseSearchPage() {
         setResults(result.courses)
         setTotal(result.total)
         setTotalPages(result.totalPages)
+        if (result.total === 0 && result.totalPages === 0) {
+          setError("No courses match your search criteria.")
+        }
         const maxPage = Math.max(1, result.totalPages)
         if (currentPage > maxPage) {
           setCurrentPage(maxPage)
         }
+      }
+    }).catch((err) => {
+      if (!cancelled) {
+        console.error("Search error:", err)
+        setError("Failed to fetch courses. Please try again later.")
+        setResults([])
+        setTotal(0)
+        setTotalPages(0)
       }
     }).finally(() => {
       if (!cancelled) setLoading(false)
@@ -183,10 +219,16 @@ export default function CourseSearchPage() {
         {!loading && searched && (
           <>
             <p className="text-sm text-muted-foreground mb-4">
-              {total} {total === 1 ? "course" : "courses"} found for &ldquo;{submittedQuery}&rdquo;
+              {error
+                ? "Search results"
+                : `${total} ${total === 1 ? "course" : "courses"} found for \u201c${submittedQuery}\u201d`}
             </p>
 
-            {results.length > 0 ? (
+            {error ? (
+              <div className="glass-card-deep rounded-xl p-8 text-center">
+                <p className="text-red-600 dark:text-red-400 mb-2">{error}</p>
+              </div>
+            ) : results.length > 0 ? (
               <div className="space-y-3">
                 {results.map((course) => {
                   const tier = getCourseDataAvailability(course)
