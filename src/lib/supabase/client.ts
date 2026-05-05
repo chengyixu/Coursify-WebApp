@@ -18,9 +18,12 @@ let supabaseClient: SupabaseClient<Database> | null = null
 
 export const getSupabaseClient = (): SupabaseClient<Database> => {
   if (!supabaseClient) {
+    // Use placeholder values during build when env vars are missing
+    // (e.g., Vercel fork PR previews don't expose secrets).
+    // At runtime on Vercel, NEXT_PUBLIC_SUPABASE_URL is always set.
     supabaseClient = createClient<Database>(
-      supabaseUrl || "",
-      supabaseAnonKey || ""
+      supabaseUrl || "https://placeholder.supabase.co",
+      supabaseAnonKey || "placeholder-key"
     )
   }
   return supabaseClient
