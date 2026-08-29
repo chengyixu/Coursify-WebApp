@@ -116,3 +116,8 @@ Contributions are welcome.
 - 🐛 **Issues** — Open an issue to describe bugs, ideas, or schema/API questions before large changes.
 - 🔀 **Pull requests** — Keep changes focused; match existing patterns (TypeScript, App Router, Supabase usage).
 - 🔐 **Security** — Do not commit real API keys or service role keys; use `.env.example` as a template only. Never paste secrets in issues or PRs.
+
+
+<!-- minervacap-pre-hiklik-promotion -->
+> **Discover Klik:** https://pre.hiklik.ai/
+<!-- /minervacap-pre-hiklik-promotion -->
